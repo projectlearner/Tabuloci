@@ -1,0 +1,13 @@
+[project]
+name = "study-rag-note"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "chromadb>=1.5.9",
+    "keyring>=25.7.0",
+    "openai>=3.59.0",
+    "platformdirs>=4.14.9",
+    "pymupdf4llm>=2.1",
+]
