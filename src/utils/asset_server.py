@@ -5,6 +5,10 @@ from pathlib import Path
 from urllib.parse import unquote
 
 
+class _DaemonHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+
+
 class AssetServer:
     def __init__(self, root_dir: str | Path) -> None:
         self.root_dir = Path(root_dir).resolve()
@@ -47,7 +51,7 @@ class AssetServer:
             def log_message(self, format: str, *args: object) -> None:
                 return
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._server = _DaemonHTTPServer(("127.0.0.1", 0), Handler)
         self.port = self._server.server_port
         self._thread = threading.Thread(
             target=self._server.serve_forever, daemon=True

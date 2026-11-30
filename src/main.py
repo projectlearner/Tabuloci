@@ -1,4 +1,5 @@
 import sys
+import threading
 from pathlib import Path
 
 if __package__ in (None, ""):
@@ -32,12 +33,32 @@ def main() -> None:
 
     bridge.attach_window(window)
 
-    def _on_closing() -> None:
-        window.evaluate_js("window.__flushUnsavedNote && window.__flushUnsavedNote()")
-        asset_server.stop()
+    def _on_closing() -> bool:
+        if bridge.should_allow_close():
+            return True
+        threading.Timer(0.01, bridge.request_close_confirm).start()
+        return False
 
     window.events.closing += _on_closing
-    webview.start(http_server=True)
+    try:
+        webview.start(http_server=True)
+    finally:
+        asset_server.stop()
+
+    def should_allow_close(self) -> bool:
+        return self._allow_close
+
+    def request_close_confirm(self) -> None:
+        self._push_js("__openCloseConfirmModal", {})
+
+    def _destroy_window(self) -> None:
+        if self._window is not None:
+            self._window.destroy()
+
+    def confirm_exit(self) -> bool:
+        self._allow_close = True
+        threading.Timer(0.05, self._destroy_window).start()
+        return True
 
 
 if __name__ == "__main__":

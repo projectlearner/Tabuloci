@@ -65,5 +65,11 @@
   "privacy_gemini": "提醒：使用 Gemini 免費版 API 時，資料將加密傳送至 Google；依 Google 免費條款，請勿用於機密或個資文件。",
   "privacy_ollama": "目前為 100% 離線本機模式，所有資料與運算皆留在你的電腦內。",
   "ollama_detected": "已偵測到本機 Ollama 運作中",
-  "ollama_not_detected": "未偵測到本機 Ollama（請先啟動 Ollama）"
+  "ollama_not_detected": "未偵測到本機 Ollama（請先啟動 Ollama）",
+  "exit_title": "確認離開",
+  "exit_confirm_saved": "確定要退出 StudyRagNote 嗎？",
+  "exit_confirm_unsaved": "目前筆記尚有未儲存的變更，請問要如何處理？",
+  "exit_btn": "退出",
+  "exit_discard_btn": "直接退出",
+  "exit_save_btn": "儲存並退出"
 }

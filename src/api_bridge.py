@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -22,16 +23,70 @@ from src.utils.asset_server import AssetServer
 from src.utils.i18n import load_translations
 
 
-def _find_msedge() -> str | None:
+def _find_windows_pdf_browser() -> str | None:
+    if sys.platform != "win32":
+        return None
+    try:
+        import winreg
+
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice",
+        ) as key:
+            prog_id, _ = winreg.QueryValueEx(key, "ProgId")
+        with winreg.OpenKey(
+            winreg.HKEY_CLASSES_ROOT,
+            rf"{prog_id}\shell\open\command",
+        ) as cmd_key:
+            cmd, _ = winreg.QueryValueEx(cmd_key, "")
+        parts = shlex.split(str(cmd), posix=False)
+        exe = parts[0].strip('"')
+        if Path(exe).is_file() and "msedge" not in exe.lower():
+            return exe
+    except Exception:
+        pass
+
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    program_files = os.environ.get("PROGRAMFILES", r"C:\Program Files")
+    program_files_x86 = os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")
+
     candidates = [
+        shutil.which("brave"),
+        rf"{program_files}\BraveSoftware\Brave-Browser\Application\brave.exe",
+        rf"{program_files_x86}\BraveSoftware\Brave-Browser\Application\brave.exe",
+        shutil.which("chrome"),
+        rf"{program_files}\Google\Chrome\Application\chrome.exe",
+        rf"{program_files_x86}\Google\Chrome\Application\chrome.exe",
+        shutil.which("firefox"),
+        rf"{program_files}\Mozilla Firefox\firefox.exe",
+        rf"{program_files_x86}\Mozilla Firefox\firefox.exe",
+        shutil.which("opera"),
+        rf"{local_app}\Programs\Opera\opera.exe" if local_app else None,
+        rf"{program_files}\Opera\opera.exe",
         shutil.which("msedge"),
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        rf"{program_files_x86}\Microsoft\Edge\Application\msedge.exe",
+        rf"{program_files}\Microsoft\Edge\Application\msedge.exe",
     ]
     for c in candidates:
         if c and Path(c).is_file():
             return c
     return None
+
+
+def _open_pdf_macos(uri: str, fallback_path: Path) -> bool:
+    mac_apps = [
+        ("/Applications/Brave Browser.app", "Brave Browser"),
+        ("/Applications/Google Chrome.app", "Google Chrome"),
+        ("/Applications/Firefox.app", "Firefox"),
+        ("/Applications/Opera.app", "Opera"),
+        ("/Applications/Safari.app", "Safari"),
+    ]
+    for app_path, app_name in mac_apps:
+        if Path(app_path).exists():
+            subprocess.Popen(["open", "-a", app_name, uri])
+            return True
+    subprocess.Popen(["open", str(fallback_path)])
+    return True
 
 
 class ApiBridge:
@@ -46,6 +101,7 @@ class ApiBridge:
         self._cancel_event = threading.Event()
         self._sync_running = False
         self._rag_running = False
+        self._allow_close = False
         self._reload_ai_clients()
 
     def attach_window(self, window: webview.Window) -> None:
@@ -442,10 +498,15 @@ class ApiBridge:
             match = re.search(r"(\d+)", location)
             page_num = int(match.group(1)) if match else 1
             uri = f"{target.resolve().as_uri()}#page={page_num}"
-            edge = _find_msedge()
-            if sys.platform == "win32" and edge:
-                subprocess.Popen([edge, uri])
+            if sys.platform == "win32":
+                browser = _find_windows_pdf_browser()
+                if browser:
+                    subprocess.Popen([browser, uri])
+                    return True
+                os.startfile(str(target))
                 return True
+            if sys.platform == "darwin":
+                return _open_pdf_macos(uri, target)
             webbrowser.open(uri)
             return True
 
@@ -470,3 +531,18 @@ class ApiBridge:
     def open_external_url(self, url: str) -> None:
         if url.startswith("https://"):
             webbrowser.open(url)
+
+    def should_allow_close(self) -> bool:
+        return self._allow_close
+
+    def request_close_confirm(self) -> None:
+        self._push_js("__openCloseConfirmModal", {})
+
+    def _destroy_window(self) -> None:
+        if self._window is not None:
+            self._window.destroy()
+
+    def confirm_exit(self) -> bool:
+        self._allow_close = True
+        threading.Timer(0.05, self._destroy_window).start()
+        return True

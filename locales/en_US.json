@@ -65,5 +65,11 @@
   "privacy_gemini": "Note: Using Gemini Free Tier sends chunks securely to Google; per Google's free terms, avoid submitting confidential or sensitive personal data.",
   "privacy_ollama": "100% offline local mode. No data leaves your computer.",
   "ollama_detected": "Local Ollama detected and running",
-  "ollama_not_detected": "Local Ollama not detected (please start Ollama first)"
+  "ollama_not_detected": "Local Ollama not detected (please start Ollama first)",
+  "exit_title": "Confirm Exit",
+  "exit_confirm_saved": "Are you sure you want to exit StudyRagNote?",
+  "exit_confirm_unsaved": "You have unsaved changes in the current note. What would you like to do?",
+  "exit_btn": "Exit",
+  "exit_discard_btn": "Exit Without Saving",
+  "exit_save_btn": "Save & Exit"
 }
