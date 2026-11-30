@@ -24,23 +24,32 @@ class LLMClient:
             resolved_url = (
                 base_url or "https://generativelanguage.googleapis.com/v1beta/openai/"
             )
-            resolved_key = api_key
+            resolved_key = api_key.strip()
         else:
             resolved_url = base_url
-            resolved_key = api_key
+            resolved_key = api_key.strip()
 
-        self.client = OpenAI(
-            base_url=resolved_url,
-            api_key=resolved_key,
-            timeout=25.0,
-            max_retries=0,
+        self.client: OpenAI | None = (
+            OpenAI(
+                base_url=resolved_url,
+                api_key=resolved_key,
+                timeout=25.0,
+                max_retries=0,
+            )
+            if resolved_key
+            else None
         )
+
+    def is_configured(self) -> bool:
+        return self.client is not None
 
     def get_embeddings(
         self, texts: list[str], batch_size: int = 20, max_retries: int = 4
     ) -> list[list[float]]:
         if not texts:
             return []
+        if self.client is None:
+            raise ValueError("尚未設定 API Key，無法計算向量。")
 
         all_embeddings: list[list[float]] = []
 
@@ -62,6 +71,10 @@ class LLMClient:
         return all_embeddings
 
     def chat_stream(self, messages: list[dict[str, str]]) -> Iterator[str]:
+        if self.client is None:
+            yield "\n[尚未設定 API Key，請先至設定填入有效金鑰]"
+            return
+
         typed_messages = cast(list[ChatCompletionMessageParam], messages)
         emitted: list[str] = []
         finish_reason: str | None = None
