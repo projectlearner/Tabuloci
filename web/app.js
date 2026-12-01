@@ -1,4 +1,5 @@
 const state = {
+  pendingChatImage: null,
   t: {},
   config: {},
   notes: [],
@@ -50,10 +51,44 @@ function toDiskMarkdown(md) {
   return md.replace(new RegExp(`!\\[([^\\]]*)\\]\\(${escaped}/([^)]+)\\)`, "g"), "![$1]($2)");
 }
 
+function escapeHtmlText(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 function renderMarkdownSafe(md) {
-  const escaped = (md || "").replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "");
-  if (!window.marked) return escaped;
-  return window.marked.parse ? window.marked.parse(escaped) : window.marked(escaped);
+  const cleaned = (md || "").replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "");
+  const mathBlocks = [];
+  const protectedText = cleaned.replace(
+    /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$(?!\s)(?:\\.|[^$\n])+?(?<!\s)\$)/g,
+    (match) => {
+      const idx = mathBlocks.length;
+      mathBlocks.push(match);
+      return `@@MATH_${idx}@@`;
+    }
+  );
+  let html = window.marked
+    ? (window.marked.parse ? window.marked.parse(protectedText) : window.marked(protectedText))
+    : protectedText;
+  html = html.replace(/@@MATH_(\d+)@@/g, (_, idx) => escapeHtmlText(mathBlocks[Number(idx)]));
+  return html;
+}
+
+function renderRichContent(el, md) {
+  el.innerHTML = renderMarkdownSafe(md);
+  if (window.renderMathInElement) {
+    window.renderMathInElement(el, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "\\[", right: "\\]", display: true },
+        { left: "$", right: "$", display: false },
+        { left: "\\(", right: "\\)", display: false },
+      ],
+      throwOnError: false,
+    });
+  }
 }
 
 function updateSaveBadge() {
@@ -179,8 +214,47 @@ function formatCitationLabel(c, dupSet) {
   return `[${c.index}] ${name} · ${c.location}`;
 }
 
+function simplifySimpleMath(md) {
+  const map = {
+    "\\uparrow": "↑",
+    "\\downarrow": "↓",
+    "\\rightarrow": "→",
+    "\\leftarrow": "←",
+    "\\leftrightarrow": "↔",
+    "\\Rightarrow": "⇒",
+    "\\Leftarrow": "⇐",
+    "\\Leftrightarrow": "⇔",
+    "\\ge": "≥",
+    "\\geq": "≥",
+    "\\le": "≤",
+    "\\leq": "≤",
+    "\\neq": "≠",
+    "\\approx": "≈",
+    "\\times": "×",
+    "\\cdot": "·",
+    "\\Delta": "Δ",
+    "\\alpha": "α",
+    "\\beta": "β",
+    "\\lambda": "λ",
+    "\\mu": "μ",
+    "\\sigma": "σ",
+  };
+  return md.replace(/\$(?!\s)([^$\n]+?)(?<!\s)\$/g, (full, inner) => {
+    let s = inner;
+    s = s.replace(/\\text\{([^{}]*)\}/g, "$1");
+    for (const [k, v] of Object.entries(map)) {
+      s = s.split(k).join(v);
+    }
+    s = s.replace(/_\{([^{}]+)\}/g, "$1").replace(/\^\{([^{}]+)\}/g, "$1");
+    s = s.replace(/\^\*/g, "∗").replace(/\*/g, "∗");
+    if (/[\\{}]/.test(s)) return full;
+    return s;
+  });
+}
+
 function formatInsertMarkdown(rawText, citations) {
-  if (!citations || !citations.length) return rawText;
+  const cleanText = simplifySimpleMath(rawText);
+  if (!citations || !citations.length) return cleanText;
   const dupSet = getDuplicateSourceSet(citations);
   const refs = citations.map((c) => {
     let name = c.source;
@@ -192,7 +266,7 @@ function formatInsertMarkdown(rawText, citations) {
     }
     return `[${c.index}] ${name} (${c.location})`;
   });
-  return `${rawText}\n\n> 來源：${refs.join("｜")}`;
+  return `${cleanText}\n\n> 來源：${refs.join("｜")}`;
 }
 
 function createAssistantMessageEl(content, citations = []) {
@@ -201,7 +275,6 @@ function createAssistantMessageEl(content, citations = []) {
 
   const body = document.createElement("div");
   body.className = "msg-body";
-  body.innerHTML = content ? renderMarkdownSafe(content) : "";
   wrap.appendChild(body);
 
   const sourcesDiv = document.createElement("div");
@@ -253,7 +326,7 @@ function createAssistantMessageEl(content, citations = []) {
 function finalizeAssistantMessageEl(wrap, content, citations) {
   wrap.dataset.rawAnswer = content;
   wrap.dataset.citationsJson = JSON.stringify(citations || []);
-  wrap.querySelector(".msg-body").innerHTML = renderMarkdownSafe(content);
+  renderRichContent(wrap.querySelector(".msg-body"), content);
 
   const sourcesDiv = wrap.querySelector(".msg-sources");
   sourcesDiv.innerHTML = "";
@@ -430,9 +503,7 @@ window.__onSyncComplete = (data) => {
 window.__onRagToken = (data) => {
   if (!state.streamingMsgEl) return;
   state.streamingBuffer += data.token;
-  state.streamingMsgEl.querySelector(".msg-body").innerHTML = renderMarkdownSafe(
-    state.streamingBuffer
-  );
+  renderRichContent(state.streamingMsgEl.querySelector(".msg-body"), state.streamingBuffer);
   const box = document.getElementById("chat-messages");
   box.scrollTop = box.scrollHeight;
 };
@@ -568,17 +639,65 @@ function bindEvents() {
     };
   });
 
+  function setPendingChatImage(dataUrl) {
+    state.pendingChatImage = dataUrl || null;
+    const wrap = document.getElementById("chat-image-preview-wrap");
+    const img = document.getElementById("chat-image-preview");
+    if (state.pendingChatImage) {
+      img.src = state.pendingChatImage;
+      wrap.classList.remove("hidden");
+    } else {
+      img.src = "";
+      wrap.classList.add("hidden");
+    }
+  }
+
+  document.getElementById("btn-attach-image").onclick = () => {
+    document.getElementById("chat-image-file").click();
+  };
+
+  document.getElementById("chat-image-file").onchange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setPendingChatImage(reader.result);
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  document.getElementById("btn-remove-chat-image").onclick = () => {
+    setPendingChatImage(null);
+  };
+
+  document.getElementById("chat-input").addEventListener("paste", (e) => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith("image/")) {
+        e.preventDefault();
+        const blob = item.getAsFile();
+        if (!blob) return;
+        const reader = new FileReader();
+        reader.onload = () => setPendingChatImage(reader.result);
+        reader.readAsDataURL(blob);
+        break;
+      }
+    }
+  });
+
   async function sendQuestion() {
     const input = document.getElementById("chat-input");
-    const q = input.value.trim();
-    if (!q || !state.activeNoteId) return;
+    const rawQ = input.value.trim();
+    const attachedImg = state.pendingChatImage;
+    if ((!rawQ && !attachedImg) || !state.activeNoteId) return;
+    const q = rawQ || "請說明這張圖片的重點內容。";
     const sendBtn = document.getElementById("btn-send-chat");
     if (sendBtn.disabled) return;
 
     const box = document.getElementById("chat-messages");
     const userDiv = document.createElement("div");
     userDiv.className = "msg-user";
-    userDiv.textContent = q;
+    userDiv.textContent = attachedImg ? `[圖片] ${q}` : q;
     box.appendChild(userDiv);
 
     state.streamingBuffer = "";
@@ -587,12 +706,14 @@ function bindEvents() {
     box.scrollTop = box.scrollHeight;
 
     input.value = "";
+    setPendingChatImage(null);
     sendBtn.disabled = true;
 
     const res = await window.pywebview.api.ask_question(
       state.activeNoteId,
       q,
-      state.fileTypeFilter || null
+      state.fileTypeFilter || null,
+      attachedImg
     );
     if (!res.started) {
       sendBtn.disabled = false;

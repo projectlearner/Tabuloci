@@ -524,9 +524,63 @@ html, body {
   padding: 10px 12px;
   border-top: 1px solid var(--border);
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-side);
+}
+
+.chat-input-row {
+  display: flex;
   gap: 6px;
   align-items: flex-end;
-  background: var(--bg-side);
+  width: 100%;
+}
+
+.chat-image-preview {
+  position: relative;
+  display: inline-block;
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-main);
+  padding: 4px;
+}
+
+.chat-image-preview img {
+  max-height: 76px;
+  max-width: 180px;
+  display: block;
+  border-radius: 4px;
+}
+
+.btn-remove-img {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--accent-dark);
+  color: #FFFFFF;
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.btn-attach {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.btn-attach:hover {
+  background: var(--bg-hover);
 }
 
 #chat-input {

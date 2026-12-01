@@ -1,5 +1,5 @@
 import time
-from typing import Iterator, cast
+from typing import Any, Iterator, cast
 from openai import APITimeoutError, OpenAI, RateLimitError
 from openai.types.chat import ChatCompletionMessageParam
 
@@ -70,7 +70,7 @@ class LLMClient:
 
         return all_embeddings
 
-    def chat_stream(self, messages: list[dict[str, str]]) -> Iterator[str]:
+    def chat_stream(self, messages: list[dict[str, Any]]) -> Iterator[str]:
         if self.client is None:
             yield "\n[尚未設定 API Key，請先至設定填入有效金鑰]"
             return

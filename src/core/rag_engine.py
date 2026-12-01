@@ -1,5 +1,5 @@
 import re
-from typing import Iterator
+from typing import Any, Iterator
 from src.core.llm_client import LLMClient
 from src.storage.vector_store import VectorStore
 
@@ -17,6 +17,8 @@ SUMMARY_SYSTEM_PROMPT = """你是一個精確的讀書筆記助手。請嚴格�
 2. 禁止任何寒暄或開場白，第一句直接輸出大綱重點。
 3. 使用與使用者要求相同的語言回答。
 4. 每個重點後方必須附上對應的來源編號，格式如 [1] 或 [1][2]。"""
+
+IMAGE_ONLY_SYSTEM_PROMPT = """你是一個精確的讀書筆記助手。目前綁定資料夾中沒有直接對應的文字片段，請直接根據使用者附上的圖片內容進行清楚、條理分明的解說與重點整理。禁止寒暄或開場白，第一句直接輸出解答，並使用與使用者提問相同的語言回答。"""
 
 FOLLOWUP_CUES = (
     "那",
@@ -124,6 +126,7 @@ class RAGEngine:
         user_content: str,
         merged_hits: list[dict],
         history: list[dict[str, str]] | None = None,
+        image_data_url: str | None = None,
     ) -> tuple[Iterator[str], list[dict]]:
         context_parts: list[str] = []
         all_citations: list[dict] = []
@@ -143,16 +146,29 @@ class RAGEngine:
                 }
             )
 
-        context_block = "\n\n".join(context_parts)
-        messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
+        messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
         if history:
-            messages.extend(history[-4:])
-        messages.append(
-            {
-                "role": "user",
-                "content": f"<context>\n{context_block}\n</context>\n\n{user_content}",
-            }
-        )
+            for msg in history[-4:]:
+                content = msg["content"]
+                if msg.get("role") == "assistant" and len(content) > 350:
+                    content = f"{content[:350]}..."
+                messages.append({"role": msg["role"], "content": content})
+
+        if context_parts:
+            context_block = "\n\n".join(context_parts)
+            text_payload = f"<context>\n{context_block}\n</context>\n\n{user_content}"
+        else:
+            text_payload = user_content
+
+        if image_data_url:
+            user_payload: Any = [
+                {"type": "text", "text": text_payload},
+                {"type": "image_url", "image_url": {"url": image_data_url}},
+            ]
+        else:
+            user_payload = text_payload
+
+        messages.append({"role": "user", "content": user_payload})
 
         used_citations: list[dict] = []
 
@@ -175,6 +191,7 @@ class RAGEngine:
         file_type: str | None = None,
         top_k: int = 10,
         history: list[dict[str, str]] | None = None,
+        image_data_url: str | None = None,
     ) -> tuple[Iterator[str], list[dict]]:
         retrieval_query = _build_retrieval_query(question, history)
         query_vec = self.llm.get_embeddings([retrieval_query])[0]
@@ -187,6 +204,14 @@ class RAGEngine:
 
         relevant_hits = [h for h in raw_hits if h["distance"] <= self.max_distance]
         if not relevant_hits:
+            if image_data_url:
+                return self._run_generation(
+                    system_prompt=IMAGE_ONLY_SYSTEM_PROMPT,
+                    user_content=f"問題：{question}",
+                    merged_hits=[],
+                    history=history,
+                    image_data_url=image_data_url,
+                )
             return iter(["在綁定的資料夾中找不到與此問題相關的資料。"]), []
 
         reranked = sorted(
@@ -202,6 +227,7 @@ class RAGEngine:
             user_content=f"問題：{question}",
             merged_hits=merged_hits,
             history=history,
+            image_data_url=image_data_url,
         )
 
     def summarize_file_stream(

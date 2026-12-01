@@ -361,7 +361,11 @@ class ApiBridge:
         return sorted(items, key=lambda x: x["name"].lower())
 
     def ask_question(
-        self, note_id: int, question: str, file_type: str | None = None
+        self,
+        note_id: int,
+        question: str,
+        file_type: str | None = None,
+        image_data_url: str | None = None,
     ) -> dict[str, Any]:
         if self._rag_running:
             return {"started": False, "error": "rag_busy"}
@@ -369,13 +373,14 @@ class ApiBridge:
             return {"started": False, "error": "missing_api_key"}
 
         folders = self._db.get_allowed_folder_paths(note_id)
-        if not folders:
+        if not folders and not image_data_url:
             return {"started": False, "error": "no_folders_bound"}
 
         raw_history = self._db.get_chat_history(note_id, limit=6)
         history = [
             {"role": str(h["role"]), "content": str(h["content"])} for h in raw_history
         ]
+        saved_label = f"[圖片] {question}" if image_data_url else question
         self._rag_running = True
 
         def _worker() -> None:
@@ -386,13 +391,14 @@ class ApiBridge:
                     allowed_folders=folders,
                     file_type=file_type or None,
                     history=history,
+                    image_data_url=image_data_url,
                 )
                 for token in stream:
                     buf.append(token)
                     self._push_js("__onRagToken", {"token": token})
 
                 answer = "".join(buf)
-                self._db.add_chat_message(note_id, "user", question)
+                self._db.add_chat_message(note_id, "user", saved_label)
                 self._db.add_chat_message(note_id, "assistant", answer, citations)
                 self._push_js(
                     "__onRagDone",
