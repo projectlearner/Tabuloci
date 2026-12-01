@@ -1,13 +1,24 @@
-# Python-generated files
+# Python 與虛擬環境
+.venv/
 __pycache__/
-*.py[oc]
+*.py[cod]
+*.egg-info/
+
+# 環境變數與資料庫
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+
+# 測試資料、暫存與含版權講義
+test_cli.py
+tests/temp_chroma/
+tests/welcome_test.html
+tests/sample_docs/
+
+# 打包產物 (順序 12 會用到)
 build/
 dist/
-wheels/
-*.egg-info
-*.db
-*.env
-
-# Virtual environments
-.venv/
-test_cli.py
+*.spec
+Output/
