@@ -118,7 +118,13 @@ class ApiBridge:
             base_url=self._cfg.get("base_url") or None,
         )
         self._rag = RAGEngine(self._llm, self._store)
-        self._sync = SyncManager(self._db, self._store, self._llm)
+        self._sync = SyncManager(
+            self._db,
+            self._store,
+            self._llm,
+            enable_pdf_vision=bool(self._cfg.get("enable_pdf_vision", False)),
+            language=str(self._cfg.get("language", "zh_TW")),
+        )
 
     def _push_js(self, fn_name: str, payload: Any) -> None:
         if self._window is not None:
@@ -250,6 +256,7 @@ class ApiBridge:
         new_cfg = save_config(
             {
                 "language": payload.get("language", self._cfg["language"]),
+                "enable_pdf_vision": bool(payload.get("enable_pdf_vision", False)),
                 "provider": provider,
                 "chat_model": payload.get("chat_model", self._cfg["chat_model"]),
                 "embed_model": payload.get("embed_model", self._cfg["embed_model"]),
@@ -349,7 +356,7 @@ class ApiBridge:
         for folder in folders:
             files = self._db.get_indexed_files_by_folder(folder)
             for fpath, info in files.items():
-                if info.get("status") == "ok" and fpath not in seen:
+                if info.get("status") in {"ok", "ok_vision"} and fpath not in seen:
                     seen.add(fpath)
                     items.append(
                         {

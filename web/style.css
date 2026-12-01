@@ -774,4 +774,16 @@ html, body {
     height: auto !important;
     overflow: visible !important;
   }
+  .checkbox-label {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 400 !important;
+  cursor: pointer;
+  line-height: 1.4;
+  }
+  .checkbox-label input {
+    width: auto !important;
+    margin-top: 2px;
+  }
 }

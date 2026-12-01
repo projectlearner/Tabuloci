@@ -427,6 +427,7 @@ function updateSettingsHints() {
 }
 
 function openSettingsModal() {
+  document.getElementById("set-pdf-vision").checked = Boolean(state.config.enable_pdf_vision);
   document.getElementById("set-language").value = state.config.language || "zh_TW";
   document.getElementById("set-provider").value = state.config.provider || "gemini";
   document.getElementById("set-api-key").value = "";
@@ -841,11 +842,16 @@ function bindEvents() {
       embed_model: document.getElementById("set-embed-model").value,
       base_url: document.getElementById("set-base-url").value,
       notes_dir: document.getElementById("set-notes-dir").value,
+      enable_pdf_vision: document.getElementById("set-pdf-vision").checked,
     });
     state.config = res.config;
     state.t = res.translations;
     state.ollamaStatus = res.ollama_status;
     applyTranslations();
+    if (state.activeNoteId) {
+      const st = await window.pywebview.api.check_sync_status(state.activeNoteId);
+      updateSyncButton(st);
+    }
     document.getElementById("modal-settings").classList.add("hidden");
   };
 

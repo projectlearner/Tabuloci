@@ -7,6 +7,7 @@ import sys
 APP_NAME = "StudyRagNote"
 
 DEFAULT_CONFIG: dict[str, Any] = {
+    "enable_pdf_vision": False,
     "language": "zh_TW",
     "provider": "gemini",
     "chat_model": "gemini-3.5-flash-lite",

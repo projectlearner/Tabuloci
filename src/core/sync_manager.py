@@ -1,4 +1,5 @@
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from src.core.llm_client import LLMClient
@@ -9,6 +10,9 @@ from src.storage.vector_store import VectorStore
 SUPPORTED_EXTENSIONS = {".pdf", ".md", ".txt"}
 WARN_FILE_COUNT = 50
 WARN_TOTAL_MB = 200.0
+
+VISION_PROMPT_ZH = "請精簡客觀地條列描述這張講義頁面中的圖表、流程、座標軸與關鍵文字數據，不要任何寒暄或猜測，使用繁體中文回答。"
+VISION_PROMPT_EN = "Concisely and objectively summarize the charts, diagrams, axes, and key text/data shown on this lecture page. No greeting or speculation."
 
 
 def _iter_valid_files(folder: Path) -> list[Path]:
@@ -30,11 +34,30 @@ def _iter_valid_files(folder: Path) -> list[Path]:
 
 class SyncManager:
     def __init__(
-        self, db: StateDB, store: VectorStore, llm: LLMClient
+        self,
+        db: StateDB,
+        store: VectorStore,
+        llm: LLMClient,
+        enable_pdf_vision: bool = False,
+        language: str = "zh_TW",
     ) -> None:
         self.db = db
         self.store = store
         self.llm = llm
+        self.enable_pdf_vision = enable_pdf_vision
+        self.language = language
+
+    def _build_vision_fn(self) -> Callable[[str], str] | None:
+        if not self.enable_pdf_vision:
+            return None
+        prompt = VISION_PROMPT_EN if self.language == "en_US" else VISION_PROMPT_ZH
+
+        def _describe(data_url: str) -> str:
+            res = self.llm.describe_image(data_url, prompt)
+            time.sleep(0.4)
+            return res
+
+        return _describe
 
     def scan_diff(self, folder_paths: list[str]) -> dict:
         added: list[tuple[str, Path]] = []
@@ -64,8 +87,16 @@ class SyncManager:
 
                 if resolved not in db_files:
                     added.append((folder_id, file_path))
-                elif abs(stat.st_mtime - float(db_files[resolved]["mtime"])) > 0.01:
-                    modified.append((folder_id, file_path))
+                else:
+                    rec = db_files[resolved]
+                    mtime_changed = abs(stat.st_mtime - float(rec["mtime"])) > 0.01
+                    needs_vision_upgrade = (
+                        self.enable_pdf_vision
+                        and file_path.suffix.lower() == ".pdf"
+                        and rec["status"] in {"ok", "skipped_no_text"}
+                    )
+                    if mtime_changed or needs_vision_upgrade:
+                        modified.append((folder_id, file_path))
 
             for old_path in db_files:
                 if old_path not in seen_paths:
@@ -94,6 +125,7 @@ class SyncManager:
         synced_count = 0
         skipped_count = 0
         errors: list[dict[str, str]] = []
+        vision_fn = self._build_vision_fn()
 
         for old_path in diff["deleted"]:
             if cancel_event and cancel_event.is_set():
@@ -126,7 +158,9 @@ class SyncManager:
 
             try:
                 mtime = file_path.stat().st_mtime
-                chunks, status = parse_file(file_path, folder_id=folder_id)
+                chunks, status = parse_file(
+                    file_path, folder_id=folder_id, vision_fn=vision_fn
+                )
                 self.store.delete_by_file(file_path)
 
                 file_type = "pdf" if file_path.suffix.lower() == ".pdf" else "note"

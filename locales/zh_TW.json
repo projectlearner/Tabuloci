@@ -71,5 +71,6 @@
   "exit_confirm_unsaved": "目前筆記尚有未儲存的變更，請問要如何處理？",
   "exit_btn": "退出",
   "exit_discard_btn": "直接退出",
-  "exit_save_btn": "儲存並退出"
+  "exit_save_btn": "儲存並退出",
+  "enable_pdf_vision_label": "同步時一併讓 AI 解讀 PDF 內的圖片與掃描頁（較耗費時間與免費 API 額度）"
 }

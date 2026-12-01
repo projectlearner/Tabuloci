@@ -71,5 +71,6 @@
   "exit_confirm_unsaved": "You have unsaved changes in the current note. What would you like to do?",
   "exit_btn": "Exit",
   "exit_discard_btn": "Exit Without Saving",
-  "exit_save_btn": "Save & Exit"
+  "exit_save_btn": "Save & Exit",
+  "enable_pdf_vision_label": "Use AI to read PDF charts & scanned pages during sync (slower, uses more API quota)"
 }

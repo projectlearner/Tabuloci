@@ -166,3 +166,52 @@ class LLMClient:
             last_error = type(e).__name__
 
         yield f"\n[回答異常中斷: {last_error or finish_reason or '連線提前結束'}]"
+
+    def describe_image(
+            self, image_data_url: str, prompt: str, max_retries: int = 4
+        ) -> str:
+            if self.client is None:
+                return ""
+
+            messages = cast(
+                list[ChatCompletionMessageParam],
+                [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {"type": "image_url", "image_url": {"url": image_data_url}},
+                        ],
+                    }
+                ],
+            )
+
+            for attempt in range(max_retries):
+                try:
+                    if self.provider == "gemini":
+                        res = self.client.chat.completions.create(
+                            model=self.chat_model,
+                            messages=messages,
+                            stream=False,
+                            temperature=0.2,
+                            max_tokens=1024,
+                            reasoning_effort="low",
+                        )
+                    else:
+                        res = self.client.chat.completions.create(
+                            model=self.chat_model,
+                            messages=messages,
+                            stream=False,
+                            temperature=0.2,
+                            max_tokens=1024,
+                        )
+                    content = res.choices[0].message.content if res.choices else ""
+                    return (content or "").strip()
+                except RateLimitError:
+                    if attempt == max_retries - 1:
+                        return ""
+                    time.sleep(2 ** (attempt + 1))
+                except Exception:
+                    return ""
+
+            return ""        
