@@ -1,26 +1,27 @@
 import json
+import sys
 from pathlib import Path
 from typing import Any
-from platformdirs import user_data_dir, user_documents_dir
-import sys
+from platformdirs import user_data_dir
 
-APP_NAME = "StudyRagNote"
-
-DEFAULT_CONFIG: dict[str, Any] = {
-    "enable_pdf_vision": False,
-    "language": "zh_TW",
-    "provider": "gemini",
-    "chat_model": "gemini-3.5-flash-lite",
-    "embed_model": "gemini-embedding-001",
-    "base_url": "",
-    "notes_dir": str(Path(user_documents_dir()) / "MyStudyNotes"),
-}
+APP_NAME = "Tabuloci"
 
 
 def get_data_dir() -> Path:
     path = Path(user_data_dir(APP_NAME, appauthor=False))
     path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+DEFAULT_CONFIG: dict[str, Any] = {
+    "language": "zh_TW",
+    "provider": "gemini",
+    "chat_model": "gemini-3.5-flash-lite",
+    "embed_model": "gemini-embedding-001",
+    "base_url": "",
+    "notes_dir": str(get_data_dir() / "MyStudyNotes"),
+    "enable_pdf_vision": False,"has_seen_tour": False,
+}
 
 
 def get_config_path() -> Path:
@@ -74,6 +75,7 @@ def save_config(data: dict[str, Any]) -> dict[str, Any]:
 
 def get_notes_dir() -> Path:
     return Path(load_config()["notes_dir"])
+
 
 def get_resource_path(relative_path: str) -> Path:
     base = getattr(sys, "_MEIPASS", None)

@@ -786,4 +786,92 @@ html, body {
     width: auto !important;
     margin-top: 2px;
   }
+  .btn-under-input {
+  margin-top: 4px;
+  display: inline-block;
+  padding-left: 0;
+  }
+
+.modal-footer-split {
+  justify-content: space-between;
+  align-items: center;
+  }
+
+.modal-footer-right {
+  display: flex;
+  gap: 8px;
+  }
+
+.modal-top {
+  z-index: 80;
+  }
+
+.modal-guide {
+  width: 480px;
+  }
+
+.api-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0;
+  }
+
+.api-guide-step {
+  background: var(--bg-side);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  }
+
+.api-guide-step strong {
+  font-size: 13px;
+  }
+
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(25, 25, 25, 0.56);
+  z-index: 95;
+  cursor: pointer;
+  }
+
+.tour-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  }
+
+.tour-card {
+  position: absolute;
+  width: 220px;
+  background: #FFFFFF;
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 11px;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  }
+
+.tour-dismiss-pill {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent-dark);
+  color: #FFFFFF;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  }
 }

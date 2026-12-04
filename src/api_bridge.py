@@ -559,3 +559,5 @@ class ApiBridge:
         self._allow_close = True
         threading.Timer(0.05, self._destroy_window).start()
         return True
+    def mark_tour_seen(self) -> None:
+        self._cfg = save_config({"has_seen_tour": True})

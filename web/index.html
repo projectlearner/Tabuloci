@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StudyRagNote</title>
+  <title>Tabuloci</title>
   <link rel="stylesheet" href="vendor/toastui-editor.min.css">
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <link rel="stylesheet" href="style.css">
@@ -12,7 +12,7 @@
   <div id="app-shell">
     <aside id="sidebar-left" class="sidebar">
       <div class="sidebar-header">
-        <span class="brand" data-i18n="app_title">StudyRagNote</span>
+        <span class="brand" data-i18n="app_title">Tabuloci</span>
         <button id="btn-new-note" class="btn-primary-sm" data-i18n="new_note">新增筆記</button>
       </div>
 
@@ -107,7 +107,7 @@
 
   <div id="modal-onboarding" class="modal-backdrop hidden">
     <div class="modal-card modal-wide">
-      <h2 id="onboard-title" data-i18n="onboarding_title">歡迎使用 StudyRagNote</h2>
+      <h2 id="onboard-title" data-i18n="onboarding_title">歡迎使用 Tabuloci</h2>
       <p id="onboard-subtitle" class="muted" data-i18n="onboarding_subtitle">選擇一種 AI 連線方式即可開始使用：</p>
       <div class="onboard-grid">
         <div class="onboard-option">
@@ -152,8 +152,9 @@
       <div id="set-ollama-hint" class="muted-sm"></div>
       <div class="form-group" id="group-api-key">
         <label data-i18n="api_key_label">API Key</label>
-        <input id="set-api-key" type="password" placeholder="留白代表維持原金鑰不變">
-      </div>
+        <input id="set-api-key" type="password" placeholder="留白代表維持原金鑰不變" data-i18n-placeholder="api_key_placeholder">
+        <button id="btn-settings-aistudio" type="button" class="btn-link btn-under-input" data-i18n="open_aistudio">前往 Google AI Studio 申請免費 Key</button>
+      </div>      
       <div class="form-row">
         <div class="form-group">
           <label data-i18n="chat_model_label">對話模型</label>
@@ -181,9 +182,12 @@
           <span data-i18n="enable_pdf_vision_label">同步時一併讓 AI 解讀 PDF 內的圖片與掃描頁（較耗費時間與免費 API 額度）</span>
         </label>
       </div>
-      <div class="modal-footer">
-        <button id="btn-close-settings" class="btn-subtle" data-i18n="cancel">取消</button>
-        <button id="btn-save-settings" class="btn-primary-sm" data-i18n="save_settings">儲存設定</button>
+      <div class="modal-footer modal-footer-split">
+        <button id="btn-show-tour" class="btn-link" data-i18n="show_tour">查看功能導覽</button>
+        <div class="modal-footer-right">
+          <button id="btn-close-settings" class="btn-subtle" data-i18n="cancel">取消</button>
+          <button id="btn-save-settings" class="btn-primary-sm" data-i18n="save_settings">儲存設定</button>
+        </div>
       </div>
     </div>
   </div>
@@ -210,6 +214,37 @@
     </div>
   </div>
   
+  <div id="modal-api-guide" class="modal-backdrop modal-top hidden">
+    <div class="modal-card modal-guide">
+      <h2 data-i18n="api_guide_title">30 秒申請免費 Google Gemini API Key</h2>
+      <div class="api-guide-steps">
+        <div class="api-guide-step">
+          <strong data-i18n="api_guide_step1_title">步驟 1：登入 Google 帳號</strong>
+          <p class="muted-sm" data-i18n="api_guide_step1_desc"></p>
+        </div>
+        <div class="api-guide-step">
+          <strong data-i18n="api_guide_step2_title">步驟 2：建立一組免費金鑰</strong>
+          <p class="muted-sm" data-i18n="api_guide_step2_desc"></p>
+        </div>
+        <div class="api-guide-step">
+          <strong data-i18n="api_guide_step3_title">步驟 3：複製並貼回 Tabuloci</strong>
+          <p class="muted-sm" data-i18n="api_guide_step3_desc"></p>
+        </div>
+      </div>
+      <div class="privacy-box" data-i18n="api_guide_note"></div>
+      <div class="modal-footer modal-footer-split">
+        <button id="btn-guide-reopen" class="btn-link" data-i18n="api_guide_reopen">重新開啟申請網頁</button>
+        <button id="btn-guide-done" class="btn-primary-sm" data-i18n="api_guide_done">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tour-overlay" class="tour-overlay hidden">
+    <svg id="tour-svg" class="tour-svg"></svg>
+    <div id="tour-cards"></div>
+    <div class="tour-dismiss-pill" data-i18n="tour_hint">點擊畫面任意處即可關閉導覽</div>
+  </div>
+
   <script src="vendor/toastui-editor-all.min.js"></script>
   <script src="vendor/marked.min.js"></script>
   <script src="vendor/katex/katex.min.js"></script>

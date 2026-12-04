@@ -1,7 +1,7 @@
 import keyring
 from keyring.errors import PasswordDeleteError
 
-SERVICE_NAME = "StudyRagNote"
+SERVICE_NAME = "Tabuloci"
 
 
 def set_api_key(provider: str, api_key: str) -> None:

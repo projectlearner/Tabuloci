@@ -20,7 +20,7 @@ def main() -> None:
     index_html = get_resource_path("web/index.html")
 
     window = webview.create_window(
-        title="StudyRagNote",
+        title="Tabuloci",
         url=str(index_html),
         js_api=bridge,
         width=1280,

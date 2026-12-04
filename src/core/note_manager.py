@@ -11,7 +11,7 @@ from src.storage.state_db import StateDB
 
 ALLOWED_IMAGE_EXTS = {"png", "jpg", "jpeg", "gif", "webp"}
 
-WELCOME_CONTENT = """# 歡迎使用 StudyRagNote
+WELCOME_CONTENT = """# 歡迎使用 Tabuloci
 
 這是一份簡潔的本機讀書筆記示範，你可以直接修改或刪除它。
 
@@ -74,7 +74,7 @@ class NoteManager:
         existing = self.db.list_notes()
         if existing:
             return int(existing[0]["id"])
-        return self.create_note("歡迎使用 StudyRagNote", WELCOME_CONTENT)
+        return self.create_note("歡迎使用 Tabuloci", WELCOME_CONTENT)
 
     def create_note(self, title: str, initial_content: str = "") -> int:
         safe_stem = _sanitize_filename(title)

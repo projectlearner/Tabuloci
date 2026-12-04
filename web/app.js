@@ -544,6 +544,153 @@ window.__openCloseConfirmModal = () => {
   modal.classList.remove("hidden");
 };
 
+function openApiGuideAndLaunch() {
+  window.pywebview.api.open_external_url("https://aistudio.google.com/apikey");
+  document.getElementById("modal-api-guide").classList.remove("hidden");
+}
+
+function getBoxAnchor(aRect, bRect) {
+  const ax = aRect.left + aRect.width / 2;
+  const ay = aRect.top + aRect.height / 2;
+  const bx = bRect.left + bRect.width / 2;
+  const by = bRect.top + bRect.height / 2;
+  const dx = bx - ax;
+  const dy = by - ay;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    return dx > 0
+      ? { x: aRect.right, y: ay }
+      : { x: aRect.left, y: ay };
+  }
+  return dy > 0
+    ? { x: ax, y: aRect.bottom }
+    : { x: ax, y: aRect.top };
+}
+
+function renderTourOverlay() {
+  const overlay = document.getElementById("tour-overlay");
+  if (overlay.classList.contains("hidden")) return;
+
+  const svg = document.getElementById("tour-svg");
+  const cardsBox = document.getElementById("tour-cards");
+  svg.innerHTML = "";
+  cardsBox.innerHTML = "";
+
+  const ws = document.getElementById("workspace").getBoundingClientRect();
+  const syncRect = document.getElementById("btn-sync").getBoundingClientRect();
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const cardW = Math.min(220, Math.max(170, Math.floor(ws.width * 0.44)));
+
+  const items = [
+    {
+      targetId: "btn-new-note",
+      textKey: "tour_folders",
+      x: ws.left + 18,
+      y: 62,
+    },
+    {
+      targetId: "btn-sync",
+      textKey: "tour_sync",
+      x: Math.max(ws.left + 18, Math.min(ws.right - cardW - 14, syncRect.left - 30)),
+      y: ws.width >= 540 ? 84 : 148,
+    },
+    {
+      targetId: "editor-container",
+      textKey: "tour_editor",
+      x: ws.left + Math.max(14, (ws.width - cardW) / 2),
+      y: Math.round(h * 0.38),
+      highlightPad: -24,
+    },
+    {
+      targetId: "btn-export-menu",
+      textKey: "tour_export",
+      x: ws.left + 18,
+      y: Math.max(Math.round(h * 0.74), h - 140),
+    },
+    {
+      targetId: "chat-input",
+      textKey: "tour_ai",
+      x: Math.max(ws.left + 18, ws.right - cardW - 18),
+      y: Math.round(h * 0.56),
+    },
+  ];
+
+  const ns = "http://www.w3.org/2000/svg";
+
+  for (const item of items) {
+    const targetEl = document.getElementById(item.targetId);
+    if (!targetEl) continue;
+    const rawRect = targetEl.getBoundingClientRect();
+    const pad = item.highlightPad ?? 4;
+    const tRect = {
+      left: rawRect.left - pad,
+      top: rawRect.top - pad,
+      right: rawRect.right + pad,
+      bottom: rawRect.bottom + pad,
+      width: rawRect.width + pad * 2,
+      height: rawRect.height + pad * 2,
+    };
+
+    const card = document.createElement("div");
+    card.className = "tour-card";
+    card.style.width = `${cardW}px`;
+    card.style.left = `${Math.max(12, Math.min(w - cardW - 12, item.x))}px`;
+    card.style.top = `${Math.max(12, Math.min(h - 90, item.y))}px`;
+    card.textContent = tr(item.textKey);
+    cardsBox.appendChild(card);
+
+    const cRect = card.getBoundingClientRect();
+    const p1 = getBoxAnchor(cRect, tRect);
+    const p2 = getBoxAnchor(tRect, cRect);
+
+    const box = document.createElementNS(ns, "rect");
+    box.setAttribute("x", String(tRect.left));
+    box.setAttribute("y", String(tRect.top));
+    box.setAttribute("width", String(Math.max(10, tRect.width)));
+    box.setAttribute("height", String(Math.max(10, tRect.height)));
+    box.setAttribute("rx", "6");
+    box.setAttribute("fill", "rgba(255,255,255,0.06)");
+    box.setAttribute("stroke", "rgba(255,255,255,0.85)");
+    box.setAttribute("stroke-width", "1.5");
+    box.setAttribute("stroke-dasharray", "5,4");
+    svg.appendChild(box);
+
+    const line = document.createElementNS(ns, "line");
+    line.setAttribute("x1", String(p1.x));
+    line.setAttribute("y1", String(p1.y));
+    line.setAttribute("x2", String(p2.x));
+    line.setAttribute("y2", String(p2.y));
+    line.setAttribute("stroke", "#FFFFFF");
+    line.setAttribute("stroke-width", "1.8");
+    line.setAttribute("stroke-dasharray", "6,4");
+    svg.appendChild(line);
+
+    const dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("cx", String(p2.x));
+    dot.setAttribute("cy", String(p2.y));
+    dot.setAttribute("r", "3.5");
+    dot.setAttribute("fill", "#FFFFFF");
+    svg.appendChild(dot);
+  }
+}
+
+function startFeatureTour() {
+  document.getElementById("sidebar-left").classList.remove("collapsed");
+  document.getElementById("sidebar-right").classList.remove("collapsed");
+  document.getElementById("tour-overlay").classList.remove("hidden");
+  setTimeout(renderTourOverlay, 180);
+}
+
+function closeFeatureTour() {
+  const overlay = document.getElementById("tour-overlay");
+  if (overlay.classList.contains("hidden")) return;
+  overlay.classList.add("hidden");
+  if (!state.config.has_seen_tour) {
+    state.config.has_seen_tour = true;
+    window.pywebview.api.mark_tour_seen();
+  }
+}
+
 function bindEvents() {
   document.getElementById("btn-toggle-left").onclick = () => {
     document.getElementById("sidebar-left").classList.toggle("collapsed");
@@ -855,9 +1002,24 @@ function bindEvents() {
     document.getElementById("modal-settings").classList.add("hidden");
   };
 
-  document.getElementById("btn-open-aistudio").onclick = () => {
+  document.getElementById("btn-open-aistudio").onclick = openApiGuideAndLaunch;
+  document.getElementById("btn-settings-aistudio").onclick = openApiGuideAndLaunch;
+
+  document.getElementById("btn-guide-reopen").onclick = () => {
     window.pywebview.api.open_external_url("https://aistudio.google.com/apikey");
   };
+
+  document.getElementById("btn-guide-done").onclick = () => {
+    document.getElementById("modal-api-guide").classList.add("hidden");
+  };
+
+  document.getElementById("btn-show-tour").onclick = () => {
+    document.getElementById("modal-settings").classList.add("hidden");
+    startFeatureTour();
+  };
+
+  document.getElementById("tour-overlay").onclick = closeFeatureTour;
+  window.addEventListener("resize", renderTourOverlay);
 
   document.getElementById("btn-onboard-save-api").onclick = async () => {
     const key = document.getElementById("onboard-api-key").value.trim();
@@ -870,6 +1032,7 @@ function bindEvents() {
       base_url: "",
     });
     state.config = res.config;
+    if (!state.config.has_seen_tour) startFeatureTour();
     document.getElementById("modal-onboarding").classList.add("hidden");
   };
 
@@ -887,17 +1050,27 @@ function bindEvents() {
       base_url: "http://localhost:11434/v1",
     });
     state.config = res.config;
+    if (!state.config.has_seen_tour) startFeatureTour();
     document.getElementById("modal-onboarding").classList.add("hidden");
   };
 
   document.getElementById("btn-onboard-skip").onclick = () => {
     document.getElementById("modal-onboarding").classList.add("hidden");
+    if (!state.config.has_seen_tour) startFeatureTour();
   };
+}
+
+function isBridgeReady() {
+  return Boolean(
+    window.pywebview &&
+    window.pywebview.api &&
+    typeof window.pywebview.api.get_initial_state === "function"
+  );
 }
 
 async function bootstrap() {
   if (state.bootstrapped) return;
-  if (!window.pywebview || !window.pywebview.api) return;
+  if (!isBridgeReady()) return;
   state.bootstrapped = true;
 
   try {
@@ -924,6 +1097,8 @@ async function bootstrap() {
         ? tr("ollama_detected")
         : tr("ollama_not_detected");
       document.getElementById("modal-onboarding").classList.remove("hidden");
+    }else if (!state.config.has_seen_tour) {
+      startFeatureTour();
     }
   } catch (err) {
     alert("初始化資料失敗：" + err);
@@ -932,12 +1107,12 @@ async function bootstrap() {
 
 document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
-  if (window.pywebview && window.pywebview.api) {
+  if (isBridgeReady()) {
     bootstrap();
   } else {
     window.addEventListener("pywebviewready", bootstrap, { once: true });
     const timer = setInterval(() => {
-      if (window.pywebview && window.pywebview.api) {
+      if (isBridgeReady()) {
         clearInterval(timer);
         bootstrap();
       }
