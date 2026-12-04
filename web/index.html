@@ -17,18 +17,18 @@
       </div>
 
       <div class="sidebar-scroll">
-        <div class="section-label" data-i18n="app_title">筆記列表</div>
+        <div class="section-label" data-i18n="notes_list">筆記列表</div>
         <ul id="note-list" class="item-list"></ul>
 
         <div class="section-header">
           <span class="section-label" data-i18n="shared_folders">共用資料夾</span>
-          <button id="btn-add-shared-folder" class="btn-icon-text" title="新增">+</button>
+          <button id="btn-add-shared-folder" class="btn-icon-text" title="+">+</button>
         </div>
         <ul id="shared-folder-list" class="folder-list"></ul>
 
         <div class="section-header">
           <span class="section-label" data-i18n="individual_folders">此筆記專屬資料夾</span>
-          <button id="btn-bind-note-folder" class="btn-icon-text" title="綁定">+</button>
+          <button id="btn-bind-note-folder" class="btn-icon-text" title="+">+</button>
         </div>
         <ul id="note-folder-list" class="folder-list"></ul>
       </div>
@@ -51,7 +51,7 @@
     <main id="workspace">
       <header id="topbar">
         <div class="topbar-left">
-          <button id="btn-toggle-left" class="btn-ghost" title="切換左側欄">☰</button>
+          <button id="btn-toggle-left" class="btn-ghost">☰</button>
           <input id="note-title-input" type="text" placeholder="未命名筆記">
           <span id="save-status" class="status-badge">已儲存</span>
         </div>
@@ -65,7 +65,7 @@
             <span id="sync-text">知識庫已同步</span>
           </button>
           <button id="btn-save-note" class="btn-subtle" data-i18n="save">儲存</button>
-          <button id="btn-toggle-right" class="btn-ghost" title="切換 AI 助手">AI</button>
+          <button id="btn-toggle-right" class="btn-ghost">AI</button>
         </div>
       </header>
       <div id="print-title"></div>
@@ -95,15 +95,17 @@
       <div class="chat-input-area">
         <div id="chat-image-preview-wrap" class="chat-image-preview hidden">
           <img id="chat-image-preview" src="" alt="preview">
-          <button id="btn-remove-chat-image" class="btn-remove-img" title="移除圖片">×</button>
+          <button id="btn-remove-chat-image" class="btn-remove-img">×</button>
         </div>
         <div class="chat-input-row">
           <input id="chat-image-file" type="file" accept="image/*" class="hidden">
-          <button id="btn-attach-image" class="btn-attach" title="貼上或選擇圖片">+</button>
+          <button id="btn-attach-image" class="btn-attach">+</button>
           <textarea id="chat-input" rows="2" placeholder="針對綁定資料夾內的講義或筆記提問..."></textarea>
-          <button id="btn-send-chat" class="btn-send" title="送出">↑</button>
+          <button id="btn-send-chat" class="btn-send">↑</button>
         </div>
       </div>
+    </aside>
+  </div>
 
   <div id="modal-onboarding" class="modal-backdrop hidden">
     <div class="modal-card modal-wide">
@@ -113,19 +115,21 @@
         <div class="onboard-option">
           <h3 data-i18n="onboarding_api_title">免裝大型模型（推薦多數電腦）</h3>
           <p class="muted-sm" data-i18n="onboarding_api_desc">貼上免費的 Google Gemini API Key，不佔硬碟空間、反應最快。</p>
+          <p class="privacy-box" data-i18n="privacy_gemini"></p>
           <button id="btn-open-aistudio" class="btn-link-block" data-i18n="open_aistudio">前往 Google AI Studio 申請免費 Key</button>
-          <input id="onboard-api-key" type="password" placeholder="貼上 Gemini API Key...">
+          <input id="onboard-api-key" type="password" placeholder="貼上 Gemini API Key..." data-i18n-placeholder="onboarding_api_placeholder">
           <button id="btn-onboard-save-api" class="btn-primary-full" data-i18n="save_settings">儲存設定</button>
         </div>
         <div class="onboard-option">
           <h3 data-i18n="onboarding_ollama_title">100% 本地離線（Ollama）</h3>
           <p class="muted-sm" data-i18n="onboarding_ollama_desc">資料完全不連網，適合機密研究（需本機已安裝 Ollama 並下載模型）。</p>
+          <p class="privacy-box" data-i18n="privacy_ollama"></p>
           <div id="onboard-ollama-status" class="ollama-status"></div>
           <button id="btn-onboard-use-ollama" class="btn-subtle-full" data-i18n="provider_ollama">本機 Ollama</button>
         </div>
       </div>
       <div class="modal-footer">
-        <button id="btn-onboard-skip" class="btn-link">稍後設定（先純寫筆記）</button>
+        <button id="btn-onboard-skip" class="btn-link" data-i18n="onboard_skip">稍後設定（先純寫筆記）</button>
       </div>
     </div>
   </div>
@@ -152,9 +156,9 @@
       <div id="set-ollama-hint" class="muted-sm"></div>
       <div class="form-group" id="group-api-key">
         <label data-i18n="api_key_label">API Key</label>
-        <input id="set-api-key" type="password" placeholder="留白代表維持原金鑰不變" data-i18n-placeholder="api_key_placeholder">
+        <input id="set-api-key" type="password" placeholder="" data-i18n-placeholder="api_key_placeholder">
         <button id="btn-settings-aistudio" type="button" class="btn-link btn-under-input" data-i18n="open_aistudio">前往 Google AI Studio 申請免費 Key</button>
-      </div>      
+      </div>
       <div class="form-row">
         <div class="form-group">
           <label data-i18n="chat_model_label">對話模型</label>
@@ -213,7 +217,7 @@
       </div>
     </div>
   </div>
-  
+
   <div id="modal-api-guide" class="modal-backdrop modal-top hidden">
     <div class="modal-card modal-guide">
       <h2 data-i18n="api_guide_title">30 秒申請免費 Google Gemini API Key</h2>

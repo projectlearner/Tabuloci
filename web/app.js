@@ -32,9 +32,18 @@ function applyTranslations() {
       el.textContent = state.t[key];
     }
   });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (key && state.t[key]) {
+      el.placeholder = state.t[key];
+    }
+  });
   document.getElementById("chat-input").placeholder = tr("ask_placeholder");
   document.getElementById("note-title-input").placeholder = tr("untitled_note");
   updateSaveBadge();
+  if (state.activeNoteId && isBridgeReady()) {
+    window.pywebview.api.check_sync_status(state.activeNoteId).then(updateSyncButton);
+  }
 }
 
 function toEditorMarkdown(md) {
@@ -266,7 +275,7 @@ function formatInsertMarkdown(rawText, citations) {
     }
     return `[${c.index}] ${name} (${c.location})`;
   });
-  return `${cleanText}\n\n> 來源：${refs.join("｜")}`;
+  return `${cleanText}\n\n> ${tr("source_prefix")}${refs.join("｜")}`;
 }
 
 function createAssistantMessageEl(content, citations = []) {
@@ -427,7 +436,6 @@ function updateSettingsHints() {
 }
 
 function openSettingsModal() {
-  document.getElementById("set-pdf-vision").checked = Boolean(state.config.enable_pdf_vision);
   document.getElementById("set-language").value = state.config.language || "zh_TW";
   document.getElementById("set-provider").value = state.config.provider || "gemini";
   document.getElementById("set-api-key").value = "";
@@ -435,6 +443,7 @@ function openSettingsModal() {
   document.getElementById("set-embed-model").value = state.config.embed_model || "";
   document.getElementById("set-base-url").value = state.config.base_url || "";
   document.getElementById("set-notes-dir").value = state.config.notes_dir || "";
+  document.getElementById("set-pdf-vision").checked = Boolean(state.config.enable_pdf_vision);
   updateSettingsHints();
   document.getElementById("modal-settings").classList.remove("hidden");
 }
@@ -727,7 +736,7 @@ function bindEvents() {
   });
 
   document.getElementById("btn-new-note").onclick = async () => {
-    if (!window.pywebview || !window.pywebview.api) return;
+    if (!isBridgeReady()) return;
     if (state.dirty) await saveCurrentNote();
     const res = await window.pywebview.api.create_note(tr("untitled_note"));
     state.notes = res.notes;
@@ -735,7 +744,7 @@ function bindEvents() {
   };
 
   document.getElementById("btn-add-shared-folder").onclick = async () => {
-    if (!window.pywebview || !window.pywebview.api) return;
+    if (!isBridgeReady()) return;
     const res = await window.pywebview.api.add_shared_folder();
     state.sharedFolders = res.shared_folders;
     renderFolderList("shared-folder-list", state.sharedFolders, removeSharedFolderHandler);
@@ -746,7 +755,7 @@ function bindEvents() {
   };
 
   document.getElementById("btn-bind-note-folder").onclick = async () => {
-    if (!state.activeNoteId || !window.pywebview || !window.pywebview.api) return;
+    if (!state.activeNoteId || !isBridgeReady()) return;
     const res = await window.pywebview.api.bind_note_folder(state.activeNoteId);
     state.noteFolders = res.folders;
     renderFolderList("note-folder-list", state.noteFolders, unbindNoteFolderHandler);
@@ -838,14 +847,14 @@ function bindEvents() {
     const rawQ = input.value.trim();
     const attachedImg = state.pendingChatImage;
     if ((!rawQ && !attachedImg) || !state.activeNoteId) return;
-    const q = rawQ || "請說明這張圖片的重點內容。";
+    const q = rawQ || tr("image_default_prompt");
     const sendBtn = document.getElementById("btn-send-chat");
     if (sendBtn.disabled) return;
 
     const box = document.getElementById("chat-messages");
     const userDiv = document.createElement("div");
     userDiv.className = "msg-user";
-    userDiv.textContent = attachedImg ? `[圖片] ${q}` : q;
+    userDiv.textContent = attachedImg ? `${tr("image_prefix")} ${q}` : q;
     box.appendChild(userDiv);
 
     state.streamingBuffer = "";
@@ -904,7 +913,7 @@ function bindEvents() {
           const box = document.getElementById("chat-messages");
           const u = document.createElement("div");
           u.className = "msg-user";
-          u.textContent = `[全文總結] ${f.name}`;
+          u.textContent = `${tr("summary_prefix")} ${f.name}`;
           box.appendChild(u);
 
           state.streamingBuffer = "";
@@ -995,10 +1004,6 @@ function bindEvents() {
     state.t = res.translations;
     state.ollamaStatus = res.ollama_status;
     applyTranslations();
-    if (state.activeNoteId) {
-      const st = await window.pywebview.api.check_sync_status(state.activeNoteId);
-      updateSyncButton(st);
-    }
     document.getElementById("modal-settings").classList.add("hidden");
   };
 
@@ -1032,8 +1037,8 @@ function bindEvents() {
       base_url: "",
     });
     state.config = res.config;
-    if (!state.config.has_seen_tour) startFeatureTour();
     document.getElementById("modal-onboarding").classList.add("hidden");
+    if (!state.config.has_seen_tour) startFeatureTour();
   };
 
   document.getElementById("btn-onboard-use-ollama").onclick = async () => {
@@ -1050,8 +1055,8 @@ function bindEvents() {
       base_url: "http://localhost:11434/v1",
     });
     state.config = res.config;
-    if (!state.config.has_seen_tour) startFeatureTour();
     document.getElementById("modal-onboarding").classList.add("hidden");
+    if (!state.config.has_seen_tour) startFeatureTour();
   };
 
   document.getElementById("btn-onboard-skip").onclick = () => {
@@ -1097,7 +1102,7 @@ async function bootstrap() {
         ? tr("ollama_detected")
         : tr("ollama_not_detected");
       document.getElementById("modal-onboarding").classList.remove("hidden");
-    }else if (!state.config.has_seen_tour) {
+    } else if (!state.config.has_seen_tour) {
       startFeatureTour();
     }
   } catch (err) {

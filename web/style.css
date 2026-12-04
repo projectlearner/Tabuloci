@@ -350,6 +350,12 @@ html, body {
   padding: 0;
 }
 
+.btn-under-input {
+  margin-top: 4px;
+  display: inline-block;
+  padding-left: 0;
+}
+
 .btn-sync {
   display: flex;
   align-items: center;
@@ -622,6 +628,10 @@ html, body {
   z-index: 50;
 }
 
+.modal-top {
+  z-index: 80;
+}
+
 .modal-card {
   background: var(--bg-main);
   border: 1px solid var(--border);
@@ -636,6 +646,10 @@ html, body {
 
 .modal-wide {
   width: 620px;
+}
+
+.modal-guide {
+  width: 480px;
 }
 
 .modal-card h2 {
@@ -700,6 +714,20 @@ html, body {
   gap: 6px;
 }
 
+.checkbox-label {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 400 !important;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.checkbox-label input {
+  width: auto !important;
+  margin-top: 2px;
+}
+
 .privacy-box {
   background: var(--bg-side);
   border: 1px solid var(--border);
@@ -708,6 +736,7 @@ html, body {
   font-size: 12px;
   color: var(--text-muted);
   margin-bottom: 10px;
+  line-height: 1.45;
 }
 
 .ollama-status {
@@ -720,6 +749,37 @@ html, body {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 12px;
+}
+
+.modal-footer-split {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-footer-right {
+  display: flex;
+  gap: 8px;
+}
+
+.api-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.api-guide-step {
+  background: var(--bg-side);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.api-guide-step strong {
+  font-size: 13px;
 }
 
 .muted {
@@ -745,6 +805,50 @@ html, body {
   background: var(--bg-side);
 }
 
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(25, 25, 25, 0.58);
+  z-index: 95;
+  cursor: pointer;
+}
+
+.tour-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tour-card {
+  position: absolute;
+  width: 220px;
+  background: #FFFFFF;
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+
+.tour-dismiss-pill {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent-dark);
+  color: #FFFFFF;
+  padding: 6px 18px;
+  border-radius: 999px;
+  font-size: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+}
+
 .hidden {
   display: none !important;
 }
@@ -761,7 +865,8 @@ html, body {
   #sidebar-left, #sidebar-right, #topbar,
   .toastui-editor-defaultUI-toolbar,
   .toastui-editor-mode-switch,
-  .modal-backdrop {
+  .modal-backdrop,
+  .tour-overlay {
     display: none !important;
   }
   #print-title {
@@ -773,105 +878,5 @@ html, body {
   #editor-container, .toastui-editor-main, .toastui-editor-ww-container, .ProseMirror {
     height: auto !important;
     overflow: visible !important;
-  }
-  .checkbox-label {
-  display: flex !important;
-  align-items: flex-start;
-  gap: 8px;
-  font-weight: 400 !important;
-  cursor: pointer;
-  line-height: 1.4;
-  }
-  .checkbox-label input {
-    width: auto !important;
-    margin-top: 2px;
-  }
-  .btn-under-input {
-  margin-top: 4px;
-  display: inline-block;
-  padding-left: 0;
-  }
-
-.modal-footer-split {
-  justify-content: space-between;
-  align-items: center;
-  }
-
-.modal-footer-right {
-  display: flex;
-  gap: 8px;
-  }
-
-.modal-top {
-  z-index: 80;
-  }
-
-.modal-guide {
-  width: 480px;
-  }
-
-.api-guide-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 14px 0;
-  }
-
-.api-guide-step {
-  background: var(--bg-side);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  }
-
-.api-guide-step strong {
-  font-size: 13px;
-  }
-
-.tour-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(25, 25, 25, 0.56);
-  z-index: 95;
-  cursor: pointer;
-  }
-
-.tour-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  }
-
-.tour-card {
-  position: absolute;
-  width: 220px;
-  background: #FFFFFF;
-  color: var(--text-main);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px 11px;
-  font-size: 12px;
-  line-height: 1.5;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-  pointer-events: none;
-  }
-
-.tour-dismiss-pill {
-  position: fixed;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--accent-dark);
-  color: #FFFFFF;
-  padding: 6px 16px;
-  border-radius: 999px;
-  font-size: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  pointer-events: none;
   }
 }
