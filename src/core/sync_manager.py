@@ -90,12 +90,13 @@ class SyncManager:
                 else:
                     rec = db_files[resolved]
                     mtime_changed = abs(stat.st_mtime - float(rec["mtime"])) > 0.01
+                    model_changed = str(rec.get("embed_model", "")) != self.llm.embed_model
                     needs_vision_upgrade = (
                         self.enable_pdf_vision
                         and file_path.suffix.lower() == ".pdf"
                         and rec["status"] in {"ok", "skipped_no_text"}
                     )
-                    if mtime_changed or needs_vision_upgrade:
+                    if mtime_changed or model_changed or needs_vision_upgrade:
                         modified.append((folder_id, file_path))
 
             for old_path in db_files:
@@ -177,6 +178,7 @@ class SyncManager:
                     file_type=file_type,
                     mtime=mtime,
                     status=status,
+                    embed_model=self.llm.embed_model,
                 )
             except Exception as e:
                 errors.append({"file": file_path.name, "error": str(e)})

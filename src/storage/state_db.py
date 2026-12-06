@@ -52,7 +52,8 @@ class StateDB:
                     folder_id TEXT NOT NULL,
                     file_type TEXT NOT NULL,
                     mtime REAL NOT NULL,
-                    status TEXT NOT NULL
+                    status TEXT NOT NULL,
+                    embed_model TEXT NOT NULL DEFAULT ''
                 );
 
                 CREATE TABLE IF NOT EXISTS chat_history (
@@ -66,6 +67,14 @@ class StateDB:
                 );
                 """
             )
+            cols = {
+                str(r["name"])
+                for r in conn.execute("PRAGMA table_info(indexed_files)").fetchall()
+            }
+            if "embed_model" not in cols:
+                conn.execute(
+                    "ALTER TABLE indexed_files ADD COLUMN embed_model TEXT NOT NULL DEFAULT ''"
+                )
 
     def create_note(self, title: str, file_path: str | Path) -> int:
         resolved = str(Path(file_path).resolve())
@@ -207,21 +216,23 @@ class StateDB:
         file_type: str,
         mtime: float,
         status: str,
+        embed_model: str = "",
     ) -> None:
         resolved_file = str(Path(file_path).resolve())
         resolved_folder = str(Path(folder_id).resolve())
         with self._connect() as conn:
             conn.execute(
                 """
-                INSERT INTO indexed_files (file_path, folder_id, file_type, mtime, status)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO indexed_files (file_path, folder_id, file_type, mtime, status, embed_model)
+                VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(file_path) DO UPDATE SET
                     folder_id = excluded.folder_id,
                     file_type = excluded.file_type,
                     mtime = excluded.mtime,
-                    status = excluded.status
+                    status = excluded.status,
+                    embed_model = excluded.embed_model
                 """,
-                (resolved_file, resolved_folder, file_type, mtime, status),
+                (resolved_file, resolved_folder, file_type, mtime, status, embed_model),
             )
 
     def delete_indexed_file(self, file_path: str | Path) -> None:

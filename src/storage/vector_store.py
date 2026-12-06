@@ -5,6 +5,11 @@ import chromadb
 from chromadb.api.types import Metadata, PyEmbedding, Where
 
 
+def collection_name_for_model(embed_model: str) -> str:
+    digest = hashlib.sha256(embed_model.strip().encode("utf-8")).hexdigest()[:16]
+    return f"rag_{digest}"
+
+
 class VectorStore:
     def __init__(
         self, persist_dir: str | Path, collection_name: str = "study_rag"

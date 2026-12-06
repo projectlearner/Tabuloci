@@ -18,7 +18,7 @@ from src.core.rag_engine import RAGEngine
 from src.core.sync_manager import SyncManager
 from src.storage.secret_manager import get_api_key, set_api_key
 from src.storage.state_db import StateDB
-from src.storage.vector_store import VectorStore
+from src.storage.vector_store import VectorStore, collection_name_for_model
 from src.utils.asset_server import AssetServer
 from src.utils.i18n import load_translations
 
@@ -95,7 +95,6 @@ class ApiBridge:
         self._window: webview.Window | None = None
         self._cfg = load_config()
         self._db = StateDB(get_db_path())
-        self._store = VectorStore(get_chroma_dir())
         self._notes = NoteManager(self._db, self._cfg["notes_dir"])
         self._notes.ensure_welcome_note()
         self._cancel_event = threading.Event()
@@ -109,21 +108,27 @@ class ApiBridge:
 
     def _reload_ai_clients(self) -> None:
         provider = self._cfg.get("provider", "gemini")
+        embed_model = self._cfg.get("embed_model", "gemini-embedding-001")
+        lang = str(self._cfg.get("language", "zh_TW"))
         api_key = get_api_key(provider)
+        self._store = VectorStore(
+            get_chroma_dir(),
+            collection_name=collection_name_for_model(embed_model),
+        )
         self._llm = LLMClient(
             provider=provider,
             chat_model=self._cfg.get("chat_model", "gemini-3.5-flash-lite"),
-            embed_model=self._cfg.get("embed_model", "gemini-embedding-001"),
+            embed_model=embed_model,
             api_key=api_key,
             base_url=self._cfg.get("base_url") or None,
         )
-        self._rag = RAGEngine(self._llm, self._store)
+        self._rag = RAGEngine(self._llm, self._store, language=lang)
         self._sync = SyncManager(
             self._db,
             self._store,
             self._llm,
             enable_pdf_vision=bool(self._cfg.get("enable_pdf_vision", False)),
-            language=str(self._cfg.get("language", "zh_TW")),
+            language=lang,
         )
 
     def _push_js(self, fn_name: str, payload: Any) -> None:
@@ -256,12 +261,17 @@ class ApiBridge:
         new_cfg = save_config(
             {
                 "language": payload.get("language", self._cfg["language"]),
-                "enable_pdf_vision": bool(payload.get("enable_pdf_vision", False)),
                 "provider": provider,
                 "chat_model": payload.get("chat_model", self._cfg["chat_model"]),
                 "embed_model": payload.get("embed_model", self._cfg["embed_model"]),
                 "base_url": payload.get("base_url", ""),
                 "notes_dir": payload.get("notes_dir", self._cfg["notes_dir"]),
+                "enable_pdf_vision": bool(
+                    payload.get(
+                        "enable_pdf_vision",
+                        self._cfg.get("enable_pdf_vision", False),
+                    )
+                ),
             }
         )
         self._cfg = new_cfg
@@ -351,12 +361,17 @@ class ApiBridge:
 
     def list_indexed_files(self, note_id: int) -> list[dict[str, str]]:
         folders = self._db.get_allowed_folder_paths(note_id)
+        current_embed = self._cfg.get("embed_model", "gemini-embedding-001")
         items: list[dict[str, str]] = []
         seen: set[str] = set()
         for folder in folders:
             files = self._db.get_indexed_files_by_folder(folder)
             for fpath, info in files.items():
-                if info.get("status") in {"ok", "ok_vision"} and fpath not in seen:
+                if (
+                    info.get("status") in {"ok", "ok_vision"}
+                    and str(info.get("embed_model", "")) == current_embed
+                    and fpath not in seen
+                ):
                     seen.add(fpath)
                     items.append(
                         {
@@ -387,7 +402,8 @@ class ApiBridge:
         history = [
             {"role": str(h["role"]), "content": str(h["content"])} for h in raw_history
         ]
-        saved_label = f"[圖片] {question}" if image_data_url else question
+        img_tag = "[Image]" if self._cfg.get("language") == "en_US" else "[圖片]"
+        saved_label = f"{img_tag} {question}" if image_data_url else question
         self._rag_running = True
 
         def _worker() -> None:
@@ -433,7 +449,8 @@ class ApiBridge:
             return {"started": False, "error": "no_folders_bound"}
 
         file_name = Path(file_path).name
-        prompt_label = f"[全文總結] {file_name}"
+        sum_tag = "[Summary]" if self._cfg.get("language") == "en_US" else "[全文總結]"
+        prompt_label = f"{sum_tag} {file_name}"
         self._rag_running = True
 
         def _worker() -> None:
@@ -559,5 +576,6 @@ class ApiBridge:
         self._allow_close = True
         threading.Timer(0.05, self._destroy_window).start()
         return True
+
     def mark_tour_seen(self) -> None:
         self._cfg = save_config({"has_seen_tour": True})

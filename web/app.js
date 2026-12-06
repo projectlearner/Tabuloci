@@ -25,6 +25,23 @@ function tr(key, vars = {}) {
   return text;
 }
 
+function isEmbedModelName(name) {
+  const lower = (name || "").toLowerCase();
+  return ["embed", "bge-", "mxbai", "minilm", "snowflake-arctic"].some((k) =>
+    lower.includes(k)
+  );
+}
+
+function pickDefaultOllamaModels(models) {
+  const list = models || [];
+  const chatModels = list.filter((m) => !isEmbedModelName(m));
+  const embedModels = list.filter((m) => isEmbedModelName(m));
+  return {
+    chat: chatModels[0] || "qwen3.5:4b",
+    embed: embedModels[0] || "bge-m3",
+  };
+}
+
 function applyTranslations() {
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
@@ -275,7 +292,10 @@ function formatInsertMarkdown(rawText, citations) {
     }
     return `[${c.index}] ${name} (${c.location})`;
   });
-  return `${cleanText}\n\n> ${tr("source_prefix")}${refs.join("｜")}`;
+  const prefix =
+    state.t.source_prefix ||
+    (state.config.language === "en_US" ? "Sources: " : "來源：");
+  return `${cleanText}\n\n> ${prefix}${refs.join("｜")}`;
 }
 
 function createAssistantMessageEl(content, citations = []) {
@@ -972,9 +992,9 @@ function bindEvents() {
   document.getElementById("set-provider").onchange = () => {
     const p = document.getElementById("set-provider").value;
     if (p === "ollama") {
-      document.getElementById("set-chat-model").value =
-        state.ollamaStatus.models[0] || "qwen3.5:4b";
-      document.getElementById("set-embed-model").value = "bge-m3";
+      const picked = pickDefaultOllamaModels(state.ollamaStatus.models);
+      document.getElementById("set-chat-model").value = picked.chat;
+      document.getElementById("set-embed-model").value = picked.embed;
       document.getElementById("set-base-url").value = "http://localhost:11434/v1";
     } else if (p === "gemini") {
       document.getElementById("set-chat-model").value = "gemini-3.5-flash-lite";
@@ -1048,10 +1068,11 @@ function bindEvents() {
       document.getElementById("onboard-ollama-status").textContent = tr("ollama_not_detected");
       return;
     }
+    const picked = pickDefaultOllamaModels(status.models);
     const res = await window.pywebview.api.save_settings({
       provider: "ollama",
-      chat_model: status.models[0] || "qwen3.5:4b",
-      embed_model: "bge-m3",
+      chat_model: picked.chat,
+      embed_model: picked.embed,
       base_url: "http://localhost:11434/v1",
     });
     state.config = res.config;
