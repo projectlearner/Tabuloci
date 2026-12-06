@@ -6,7 +6,8 @@
 **Tabuloci**（取自拉丁文 *Tabula* 表格／寫字板 ＋ *Loci* 出處位置）是一款專為學生設計的輕量級、全開源、本地優先（Local-first）讀書筆記軟體。  
 不需要寫程式、不用裝 Docker 或折騰複雜的外掛，只要指定電腦裡的講義資料夾，就能一邊寫表格貼圖筆記，一邊讓 AI 嚴格依據資料回答並附上可點擊跳頁的精準來源。
 
-<!-- 之後在 GitHub 網頁編輯這裡，直接把操作截圖或 30 秒 GIF 動圖拖進來即可 -->
+<img width="948" height="603" alt="image" src="https://github.com/user-attachments/assets/3d4dad8f-e00d-4744-ab8f-86d5e8bbc4d8" />
+
 
 ## 核心特色
 
